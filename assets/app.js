@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  const VERSION = 'v1.12', VERSION_DATE = '2026-11-28';   // bump on every upload, together with ?v= in index.html
+  const VERSION = 'v1.14', VERSION_DATE = '2026-12-23';   // bump on every upload, together with ?v= in index.html
   const REMOTE_TIDE = 'https://tomicahuang.github.io/fishing-weather/data/tide-data.js';
   const COUNTER_URL = 'https://abacus.jasoncameron.dev';
   const COUNTER_KEY = 'tomicahuang-fishing-weather/views';
@@ -143,6 +143,8 @@
     return '🌘';
   }
   const RANGE_TXT = { big: '大潮', mid: '中潮', small: '小潮' };
+  const RANGE_FILL = { big: '#dc2626', mid: '#0f766e', small: '#2563eb' };
+  const rangeTag = rg => rg ? `<span class="range-${rg}">${RANGE_TXT[rg]}</span>` : '';
   function rating(score) {
     if (score == null) return { cls: 'r0', txt: '—' };
     if (score >= 75) return { cls: 'r4', txt: '適合' };
@@ -544,11 +546,14 @@
 
   function pickBest() {
     const vis = shown();
-    let best = null;
+    const all = [];
     for (const m of vis) for (const d of m.days) {
       if (d.score == null) continue;
-      if (!best || d.score > best.day.score) best = { spot: m.spot, day: d };
+      all.push({ spot: m.spot, day: d });
     }
+    all.sort((a, b) => b.day.score - a.day.score || a.day.date.localeCompare(b.day.date));
+    state.top = all.slice(0, 3);
+    const best = state.top[0] || null;
     state.best = best;
     const selOk = vis.some(m => m.spot.key === state.sel.spot) && allDays(vis[0]).some(d => d.date === state.sel.date);
     if (!state.sel.user || !selOk) {
@@ -694,31 +699,44 @@
   }
 
   // ------------------------------------------------------------------ simple mode
+  function rankBlock(item, rank) {
+    const d = item.day, rt = rating(d.score);
+    const [ic, wt] = wxIcon(d.daily.code);
+    const win = d.win ? `⏰ ${d.win.label}　${d.win.tideText}` : (d.status === 'dry' ? '⛔ 乾潮不能開船' : '');
+    const when = `${dlabel(d.date)}${d.di === 0 ? ' 今天' : d.di === 1 ? ' 明天' : ''}`;
+    if (rank === 1) {
+      const tips = advice(item.spot, d).filter(t => !t.startsWith('建議'));
+      return `<div class="rank lead" data-spot="${item.spot.key}" data-date="${d.date}">
+        <div class="lbl">第一名</div>
+        <div class="day">${when}</div>
+        <div><span class="spot">${item.spot.name}</span> <small class="kind">${kindOf(item.spot)}</small><span class="score">${rt.txt} ${d.score} 分</span></div>
+        ${win ? `<div class="win">${win}</div>` : ''}
+        <div class="tip">${ic} ${wt}　${rangeTag(d.info.range)}　風 ${dirName(d.domDir)} ${beaufort(d.windAvg) ?? '—'} 級　浪 ${fmt1(d.waveMax)} m　海溫 ${fmt1(d.sst)}°C${d.isRain ? '　<b>🌧 預估下雨</b>' : ''}</div>
+        ${tips[0] ? `<div class="tip">💡 ${tips[0]}</div>` : ''}
+      </div>`;
+    }
+    return `<div class="rank sub" data-spot="${item.spot.key}" data-date="${d.date}">
+      <div class="rank-n">${rank === 2 ? '第二名' : '第三名'}</div>
+      <div class="rank-main"><b>${when}</b>　${item.spot.name} <small class="kind">${kindOf(item.spot)}</small>
+        <span class="score ${rt.cls}">${rt.txt} ${d.score} 分</span>
+        <div class="rank-sub">${win}${win ? '　' : ''}${rangeTag(d.info.range)}　風 ${beaufort(d.windAvg) ?? '—'} 級　浪 ${fmt1(d.waveMax)} m</div>
+      </div>
+    </div>`;
+  }
+
   function renderSimple() {
-    const b = state.best;
     const card = $('bestCard');
-    if (!b) {
+    const top = state.top || [];
+    if (!top.length) {
       card.className = 'best-card none';
-      card.innerHTML = '<div class="lbl">兩週內最佳出釣日</div><div class="day">暫無適合的日子</div>';
+      card.innerHTML = '<div class="lbl">兩週內出釣前三名</div><div class="day">暫無適合的日子</div>';
       card.onclick = null;
     } else {
-      const d = b.day, rt = rating(d.score);
-      const [ic, wt] = wxIcon(d.daily.code);
-      const tips = advice(b.spot, d).filter(t => !t.startsWith('建議'));
-      const others = shown().filter(m => m.spot.key !== b.spot.key).map(m => {
-        const bd = m.days.filter(x => x.score != null).sort((x, y) => y.score - x.score)[0];
-        return bd ? `<span>${m.spot.name} 最佳：${dlabel(bd.date)} ${bd.score} 分</span>` : '';
-      }).join('');
+      const rt = rating(top[0].day.score);
       card.className = 'best-card c' + rt.cls.slice(1);
-      card.innerHTML = `
-        <div class="lbl">兩週內最佳出釣日</div>
-        <div class="day">${dlabel(d.date)}${d.di === 0 ? ' 今天' : d.di === 1 ? ' 明天' : ''}</div>
-        <div><span class="spot">${b.spot.name}</span> <small class="kind">${kindOf(b.spot)}</small><span class="score">${rt.txt} ${d.score} 分</span></div>
-        <div class="win">⏰ ${d.win.label}　${d.win.tideText}</div>
-        <div class="tip">${ic} ${wt}　${RANGE_TXT[d.info.range] || ''}　風 ${dirName(d.domDir)} ${beaufort(d.windAvg) ?? '—'} 級　浪 ${fmt1(d.waveMax)} m　海溫 ${fmt1(d.sst)}°C${d.isRain ? '　<b>🌧 預估下雨</b>' : ''}</div>
-        ${tips[0] ? `<div class="tip">💡 ${tips[0]}</div>` : ''}
-        <div class="others">${others}</div>`;
-      card.onclick = () => openDetail(b.spot.key, d.date);
+      card.innerHTML = `<div class="lbl">兩週內出釣前三名</div>` + top.map((item, i) => rankBlock(item, i + 1)).join('');
+      card.onclick = null;
+      card.querySelectorAll('.rank').forEach(el => el.addEventListener('click', () => openDetail(el.dataset.spot, el.dataset.date)));
     }
     $('curveLegend').innerHTML = shown().map(({ spot: s }) => `<span><i class="dot" style="background:${s.color}"></i>${s.name}</span>`).join('');
     $('curve').innerHTML = curveSvg();
@@ -857,7 +875,7 @@
       const rainy = vis.some(m => allDays(m)[i].isRain), th = vis.some(m => allDays(m)[i].thunder);
       if (rainy) s += `<text x="${X(i)}" y="${t - 20}" text-anchor="middle" font-size="${nar ? 12 : 15}">${th ? '⛈️' : '🌧️'}</text>`;
       const rg = d.info.range;
-      if (rg) s += `<text x="${X(i)}" y="${t - 6}" text-anchor="middle" font-size="${nar ? 10 : 11}" fill="#94a3b8">${nar ? RANGE_TXT[rg].slice(0, 1) : RANGE_TXT[rg]}</text>`;
+      if (rg) s += `<text x="${X(i)}" y="${t - 6}" text-anchor="middle" font-size="${nar ? 10 : 11}" font-weight="700" fill="${RANGE_FILL[rg] || '#94a3b8'}">${nar ? RANGE_TXT[rg].slice(0, 1) : RANGE_TXT[rg]}</text>`;
     });
     vis.forEach(m => {
       let path = '', pen = false;
@@ -938,7 +956,7 @@
         <div class="num">${d.score == null ? '—' : d.score}</div><div class="lbl">${d.score == null ? (d.status === 'past' ? '已過' : '無資料') : d.rating.txt + star}</div>
         <div class="meta">${meta}</div>${sstTag(d)}${rain}</td>`;
     };
-    const dayHead = d => `<b>${d.date.slice(5).replace('-', '/').replace(/^0/, '')}</b><small>${WK[new Date(parseL(d.date)).getUTCDay()]}・${RANGE_TXT[d.info.range] || ''}${d.di === 0 ? '・今' : ''}</small>`;
+    const dayHead = d => `<b>${d.date.slice(5).replace('-', '/').replace(/^0/, '')}</b><small>${WK[new Date(parseL(d.date)).getUTCDay()]}・${rangeTag(d.info.range)}${d.di === 0 ? '・今' : ''}</small>`;
     let h;
     if (isNarrow()) {
       h = '<table class="heatmap tall"><thead><tr><th></th>' +
@@ -949,7 +967,7 @@
       vis.forEach(m => { h += `<tr><th class="spot"><i class="dot" style="background:${m.spot.color}"></i>${m.spot.name}</th>${m.days.map((d, i) => cell(m, d, i)).join('')}</tr>`; });
     }
     h += '</tbody></table>';
-    h += '<div class="scale"><span class="c4">75+ 適合</span><span class="c3">60–74 尚可</span><span class="c2">45–59 勉強</span><span class="c1">&lt;45 不適合 / 危險</span><span class="c0">無資料</span><span class="note">★＝當天勾選的釣點中最好　虛線框＝週末　節＝白天平均風速　m＝最大浪高　' + (isNarrow() ? '最下方溫度' : '水') + '＝海水溫（綠＝黑鯛最佳 19–24°C、橘＝偏熱、藍＝偏冷、↓＝一天內驟降）</span></div>';
+    h += '<div class="scale"><span class="c4">75+ 適合</span><span class="c3">60–74 尚可</span><span class="c2">45–59 勉強</span><span class="c1">&lt;45 不適合 / 危險</span><span class="c0">無資料</span><span class="range-small">小潮</span><span class="range-mid">中潮</span><span class="range-big">大潮</span><span class="note">★＝當天勾選的釣點中最好　虛線框＝週末　節＝白天平均風速　m＝最大浪高　' + (isNarrow() ? '最下方溫度' : '水') + '＝海水溫（綠＝黑鯛最佳 19–24°C、橘＝偏熱、藍＝偏冷、↓＝一天內驟降）</span></div>';
     $('heatmap').innerHTML = h;
     $('heatmap').querySelectorAll('td[data-spot]').forEach(td => td.addEventListener('click', () => openDetail(td.dataset.spot, td.dataset.date)));
   }

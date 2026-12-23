@@ -90,8 +90,19 @@ h3 { margin: 12px 0 6px; font-size: 15px; }
 .best-card.c4 .score { color: #2f8a4f; } .best-card.c3 .score { color: #8f7f14; } .best-card.c2 .score { color: #b35a2c; } .best-card.c1 .score { color: #b42318; }
 .best-card .win { margin-top: 8px; font-size: 16px; font-weight: 600; }
 .best-card .tip { margin-top: 6px; font-size: 14px; color: #334155; }
-.best-card .others { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; }
-.best-card .others span { background: rgba(255,255,255,.75); border-radius: 10px; padding: 4px 10px; font-size: 13px; }
+.best-card .rank { cursor: pointer; }
+.best-card .rank.lead { margin-top: 2px; }
+.best-card .rank.sub {
+  display: flex; gap: 10px; align-items: flex-start;
+  margin-top: 10px; padding: 8px 10px;
+  background: rgba(255,255,255,.72); border-radius: 10px;
+}
+.best-card .rank-n { flex: none; font-size: 12px; font-weight: 800; color: var(--muted); padding-top: 2px; min-width: 3em; }
+.best-card .rank-main { min-width: 0; font-size: 14px; }
+.best-card .rank-main .score { margin-left: 6px; font-size: 13px; padding: 1px 8px; }
+.best-card .rank-sub { margin-top: 2px; font-size: 12.5px; color: #334155; }
+.best-card .score.r4 { color: #2f8a4f; } .best-card .score.r3 { color: #8f7f14; }
+.best-card .score.r2 { color: #b35a2c; } .best-card .score.r1 { color: #b42318; }
 .best-card.none { background: #f1f5f9; }
 
 .curve { overflow-x: auto; }
@@ -124,6 +135,10 @@ h3 { margin: 12px 0 6px; font-size: 15px; }
 .heatmap th b { display: block; font-size: 13px; color: #334155; }
 .heatmap th small { display: block; font-size: 11px; }
 .heatmap th.we small { color: #c2410c; }
+.heatmap th small .range-big { color: #991b1b; }
+.heatmap th small .range-mid { color: #0f766e; }
+.heatmap th small .range-small { color: #1d4ed8; }
+.heatmap th small .range-big, .heatmap th small .range-mid, .heatmap th small .range-small { padding: 0 4px; font-size: 10.5px; }
 .heatmap th.spot { text-align: left; color: #334155; font-size: 13.5px; font-weight: 600; padding-right: 4px; }
 .heatmap td { text-align: center; border-radius: 8px; padding: 6px 3px 7px; cursor: pointer; border: 1px solid transparent; min-width: 62px; vertical-align: top; transition: transform .1s; }
 .heatmap td:hover { transform: translateY(-1px); box-shadow: 0 2px 6px rgba(15,40,60,.12); }
@@ -186,9 +201,13 @@ table.days tr.sel td:nth-child(2) { background: #e0f0fa; }
 .tag { display: inline-block; border-radius: 6px; padding: 0 6px; font-size: 11.5px; background: #e2e8f0; color: #334155; margin: 1px; }
 .tag.warn { background: #fee2e2; color: #991b1b; }
 .tag.good { background: #dcfce7; color: #166534; }
-.range-big { color: #b91c1c; font-weight: 700; }
-.range-mid { color: #0f766e; font-weight: 700; }
-.range-small { color: #64748b; font-weight: 700; }
+.range-big, .range-mid, .range-small {
+  display: inline-block; border-radius: 6px; padding: 0 6px; font-weight: 700; line-height: 1.45;
+}
+.range-big { color: #991b1b; background: #fee2e2; }
+.range-mid { color: #0f766e; background: #ccfbf1; }
+.range-small { color: #1d4ed8; background: #dbeafe; }
+td.range-big, td.range-mid, td.range-small { padding: 6px; }
 .arrow { display: inline-block; font-weight: 900; }
 .bar { height: 8px; border-radius: 4px; background: #e2e8f0; overflow: hidden; min-width: 60px; }
 .bar i { display: block; height: 100%; }
@@ -349,7 +368,8 @@ table.hours tr.dark td.t { color: #6366f1; }
 [data-theme="dark"] .best-card.c2 { background: #33200f; }
 [data-theme="dark"] .best-card.c1 { background: #361515; }
 [data-theme="dark"] .best-card.none { background: #1c2733; }
-[data-theme="dark"] .best-card .score, [data-theme="dark"] .best-card .others span { background: rgba(255, 255, 255, .08); }
+[data-theme="dark"] .best-card .score, [data-theme="dark"] .best-card .rank.sub { background: rgba(255, 255, 255, .08); }
+[data-theme="dark"] .best-card .rank-sub { color: #cbd5e1; }
 [data-theme="dark"] .best-card .tip { color: #cbd5e1; }
 [data-theme="dark"] .best-card.c4 .score, [data-theme="dark"] .c4 .num, [data-theme="dark"] .scale .c4 { color: #6ee7a0; }
 [data-theme="dark"] .best-card.c3 .score, [data-theme="dark"] .c3 .num, [data-theme="dark"] .scale .c3 { color: #e8d66b; }
@@ -365,6 +385,9 @@ table.hours tr.dark td.t { color: #6366f1; }
 [data-theme="dark"] .heatmap .lbl, [data-theme="dark"] .dc-score .lbl, [data-theme="dark"] .dc-row,
 [data-theme="dark"] .settings .explain, [data-theme="dark"] .scale span { color: #cbd5e1; }
 [data-theme="dark"] .heatmap .meta { color: #94a3b8; }
+[data-theme="dark"] .heatmap th small .range-big, [data-theme="dark"] .scale .range-big { color: #fecaca; }
+[data-theme="dark"] .heatmap th small .range-mid, [data-theme="dark"] .scale .range-mid { color: #99f6e4; }
+[data-theme="dark"] .heatmap th small .range-small, [data-theme="dark"] .scale .range-small { color: #bfdbfe; }
 [data-theme="dark"] .heatmap td.we { border-color: #64748b; }
 [data-theme="dark"] .heatmap td.sel, [data-theme="dark"] .dcard.sel { box-shadow: 0 0 0 2.5px #e2e8f0; }
 [data-theme="dark"] .heatmap .rain { background: #1e3a8a; color: #bfdbfe; }
@@ -404,7 +427,9 @@ table.hours tr.dark td.t { color: #6366f1; }
 [data-theme="dark"] .tag { background: #2a3a4b; color: #cbd5e1; }
 [data-theme="dark"] .tag.warn { background: #4a1d1d; color: #fca5a5; }
 [data-theme="dark"] .tag.good { background: #14361f; color: #86efac; }
-[data-theme="dark"] .range-big { color: #f87171; } [data-theme="dark"] .range-mid { color: #2dd4bf; } [data-theme="dark"] .range-small { color: #94a3b8; }
+[data-theme="dark"] .range-big { color: #fecaca; background: #4a1d1d; }
+[data-theme="dark"] .range-mid { color: #99f6e4; background: #134e4a; }
+[data-theme="dark"] .range-small { color: #bfdbfe; background: #1e3a8a; }
 [data-theme="dark"] .advice { background: #102a3a; }
 [data-theme="dark"] .boatwin { background: #0f2e24; }
 [data-theme="dark"] .boatwin.no { background: #3a1616; }
